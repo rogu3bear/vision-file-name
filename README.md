@@ -8,24 +8,38 @@
 
 ## Overview
 
-**vision-file-name** is a command-line tool that scans directories for images, sends them to an OpenAI-compatible vision model API (e.g., LMStudio), generates concise descriptive keywords, and renames the image files accordingly. This streamlines image organization, searchability, and dataset preparation.
+**vision-file-name** is a beautifully designed command-line tool that scans directories for images, sends them to an OpenAI-compatible vision model API (e.g., LMStudio), generates concise descriptive keywords, and renames the image files accordingly.
+
+✨ **Features a stunning, modern CLI interface with animated progress bars, colorful panels, and real-time feedback!**
+
+This streamlines image organization, searchability, and dataset preparation with an exceptional user experience.
 
 ---
 
 ## Features
 
-- **Recursive Directory Scanning:** Processes all images in a target directory and its subdirectories.
-- **Flexible Image Format Support:** Handles PNG, JPG, JPEG, WEBP, and GIF files.
-- **OpenAI-Compatible API Integration:** Works with local or remote vision models (e.g., LMStudio, OpenAI API).
-- **Configurable Prompts & Naming Schemes:** Choose how files are renamed and how keywords are generated.
-- **Dry-Run & Verbose Modes:** Preview changes and get detailed logs before making modifications.
-- **Progress Bar:** Visual feedback for large batches.
-- **Robust Error Handling:** Skips problematic files, avoids overwrites, and provides clear error messages.
-- **Interactive or Scriptable:** Use interactively (with path completion) or fully via CLI arguments.
-- **Configuration File Support:** Use `.env` files to set default configurations.
-- **File Logging:** Optional detailed logging to file with timestamps.
-- **Version Tracking:** Built-in version information accessible via `--version` flag.
-- **Test Suite:** Comprehensive unit tests for core functionality.
+### 🎨 Beautiful User Interface
+- **Animated ASCII Art Banner:** Eye-catching startup sequence with gradient colors
+- **Real-Time Progress Visualization:** Animated progress bars with spinners, percentages, and time estimates
+- **Color-Coded Feedback:** Intuitive green/yellow/red status indicators
+- **Interactive Configuration Panels:** Beautiful tables showing all settings at a glance
+- **Live Processing Dashboard:** Watch files being processed in real-time
+- **Success Animations:** Celebratory completion sequences
+
+### 🚀 Core Functionality
+- **Recursive Directory Scanning:** Processes all images in a target directory and its subdirectories
+- **Flexible Image Format Support:** Handles PNG, JPG, JPEG, WEBP, and GIF files
+- **OpenAI-Compatible API Integration:** Works with local or remote vision models (e.g., LMStudio, OpenAI API)
+- **Configurable Prompts & Naming Schemes:** Choose how files are renamed and how keywords are generated
+- **Dry-Run & Verbose Modes:** Preview changes and get detailed logs before making modifications
+- **Robust Error Handling:** Skips problematic files, avoids overwrites, and provides clear error messages
+
+### ⚙️ Configuration & Management
+- **Interactive or Scriptable:** Use interactively (with path completion) or fully via CLI arguments
+- **Configuration File Support:** Use `.env` files to set default configurations
+- **File Logging:** Optional detailed logging to file with timestamps
+- **Version Tracking:** Built-in version information accessible via `--version` flag
+- **Test Suite:** Comprehensive unit tests for core functionality
 
 ---
 
@@ -52,6 +66,8 @@ source .venv/bin/activate  # macOS/Linux
 pip install -r requirements.txt
 ```
 
+**Note:** This tool requires Rich (for beautiful UI), pyfiglet (for ASCII art), and other dependencies. All are listed in `requirements.txt`.
+
 ### 4. Start Your API Server
 - Launch your OpenAI-compatible vision model server (e.g., LMStudio).
 - Ensure the model is loaded and the API is accessible (default: `http://127.0.0.1:1234/v1`).
@@ -60,11 +76,22 @@ pip install -r requirements.txt
 
 ## Usage
 
-Run the script from your terminal:
+Run the script from your terminal and enjoy the beautiful interactive experience:
 
 ```bash
 python image_processor.py [OPTIONS] [-d <path_to_image_directory>]
 ```
+
+### Visual Experience
+
+When you run the tool, you'll see:
+1. 🎨 **Animated Welcome Banner** - ASCII art with gradient colors
+2. ⚡ **Startup Animation** - Loading sequence with visual effects
+3. 📁 **Interactive Directory Selection** - If no path specified, with tab completion
+4. ⚙️ **Configuration Review Panel** - Beautiful table of all settings
+5. 🚀 **Real-Time Progress** - Animated progress bar showing current file, percentage, time remaining
+6. 📊 **Summary Statistics** - Colorful table with processing results
+7. ✨ **Completion Celebration** - Success animation when done
 
 ### Common Examples
 
@@ -228,4 +255,5 @@ This project is licensed under the MIT License. See [LICENSE](LICENSE) for detai
 
 ## Acknowledgements
 
-- Built with [requests](https://docs.python-requests.org/), [Pillow](https://python-pillow.org/), [tqdm](https://tqdm.github.io/), and [prompt_toolkit](https://python-prompt-toolkit.readthedocs.io/). 
+- Built with [requests](https://docs.python-requests.org/), [Pillow](https://python-pillow.org/), [Rich](https://rich.readthedocs.io/), [pyfiglet](https://github.com/pwaller/pyfiglet), and [prompt_toolkit](https://python-prompt-toolkit.readthedocs.io/).
+- Beautiful terminal UI powered by [Rich](https://github.com/Textualize/rich) - making the command line glamorous! 
