@@ -78,4 +78,9 @@ dmypy.json
 .vscode/
 
 # MacOS specific
-.DS_Store 
+.DS_Store
+
+# Application-specific
+.env
+*.log
+processing.log 

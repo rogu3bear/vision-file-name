@@ -6,18 +6,49 @@ from PIL import Image
 import io
 import argparse
 import sys
+import logging
+from datetime import datetime
 from tqdm import tqdm # Import tqdm
 from pathlib import Path # Import Path
 from prompt_toolkit import prompt # Import prompt
 from prompt_toolkit.completion import PathCompleter # Import PathCompleter
+from dotenv import load_dotenv # Import dotenv for config file support
 
 # --- Constants ---
+__version__ = "0.2.0"
+
 DEFAULT_API_BASE_URL = "http://127.0.0.1:1234/v1"
-DEFAULT_MODEL = "llama3.1-11b-vision-instruct"
+DEFAULT_MODEL = "llama-3.2-11b-vision-instruct"
 DEFAULT_PREFIX = "IMGSCAN"
 SUPPORTED_EXTENSIONS = {".png", ".jpg", ".jpeg", ".webp", ".gif"}
 
 # --- Helper Functions ---
+
+def setup_logging(log_file=None, verbose=False):
+    """Setup logging configuration for file and console output."""
+    logger = logging.getLogger('image_processor')
+    logger.setLevel(logging.DEBUG if verbose else logging.INFO)
+
+    # Remove existing handlers to avoid duplicates
+    logger.handlers.clear()
+
+    # Console handler (only for errors and warnings if log file is used)
+    if log_file:
+        console_handler = logging.StreamHandler(sys.stdout)
+        console_handler.setLevel(logging.WARNING)
+        console_formatter = logging.Formatter('%(levelname)s: %(message)s')
+        console_handler.setFormatter(console_formatter)
+        logger.addHandler(console_handler)
+
+    # File handler
+    if log_file:
+        file_handler = logging.FileHandler(log_file)
+        file_handler.setLevel(logging.DEBUG if verbose else logging.INFO)
+        file_formatter = logging.Formatter('%(asctime)s - %(levelname)s - %(message)s')
+        file_handler.setFormatter(file_formatter)
+        logger.addHandler(file_handler)
+
+    return logger
 
 def encode_image_to_base64(image_path):
     """Encodes an image file to base64."""
@@ -198,9 +229,9 @@ def has_processed_marker(filename, prefix, naming_scheme):
     return False
 
 
-def process_directory(directory_path, api_base_url, model, temperature, max_tokens, prefix, naming_scheme, skip_processed, dry_run, verbose):
+def process_directory(directory_path, api_base_url, model, temperature, max_tokens, prefix, naming_scheme, skip_processed, dry_run, verbose, logger=None):
     """Walks through a directory and processes all supported image files."""
-    
+
     # --- Collect files first ---
     files_to_process = []
     files_skipped_type = 0
@@ -208,6 +239,7 @@ def process_directory(directory_path, api_base_url, model, temperature, max_toke
     files_skipped_processed = 0
 
     if verbose: print("Scanning directories to collect image files...")
+    if logger: logger.info(f"Starting directory scan: {directory_path}")
     for root, dirs, files in os.walk(directory_path):
          # Skip hidden directories (like .venv, .git)
         dirs[:] = [d for d in dirs if not d.startswith('.')]
@@ -233,12 +265,18 @@ def process_directory(directory_path, api_base_url, model, temperature, max_toke
     if total_files == 0:
         print("No processable image files found.")
         print(f"Skipped {files_skipped_processed} processed, {files_skipped_type} non-image, {files_skipped_hidden} hidden files.")
+        if logger:
+            logger.info(f"No processable files found. Skipped: {files_skipped_processed} processed, {files_skipped_type} non-image, {files_skipped_hidden} hidden")
         return
 
     print(f"Found {total_files} image files to process.")
     if files_skipped_processed > 0: print(f"(Skipped {files_skipped_processed} previously processed files)")
     if files_skipped_type > 0: print(f"(Skipped {files_skipped_type} non-image files)")
     if files_skipped_hidden > 0: print(f"(Skipped {files_skipped_hidden} hidden files)")
+
+    if logger:
+        logger.info(f"Found {total_files} files to process")
+        logger.info(f"Skipped: {files_skipped_processed} processed, {files_skipped_type} non-image, {files_skipped_hidden} hidden")
 
     # --- Process files with progress bar ---
     processed_success_count = 0
@@ -275,33 +313,47 @@ def process_directory(directory_path, api_base_url, model, temperature, max_toke
         print(f"Failed to process {processed_fail_count} files (API errors, bad descriptions, rename errors, etc.).")
     print("--------------------------")
 
+    if logger:
+        logger.info(f"Processing complete: {processed_success_count} successes, {processed_fail_count} failures (dry_run={dry_run})")
+
 
 # --- Main Execution ---
 
 if __name__ == "__main__":
+    # Load environment variables from .env file if it exists
+    load_dotenv()
+
     parser_description = "Scan images, get keyword descriptions via API, and rename files."
     parser = argparse.ArgumentParser(
         description=parser_description,
         formatter_class=argparse.ArgumentDefaultsHelpFormatter
     )
 
+    # Version argument
+    parser.add_argument("--version", action="version", version=f"%(prog)s {__version__}")
+
     # Directory Argument (Now Optional)
     parser.add_argument("-d", "--target-directory",
                         help="(Optional) Root directory to process. If omitted, you will be prompted interactively.")
 
-    # API Configuration
-    parser.add_argument("--api-base-url", default=DEFAULT_API_BASE_URL,
-                        help="Base URL of the OpenAI-compatible API (e.g., LM Studio).")
-    parser.add_argument("--model", default=DEFAULT_MODEL,
-                        help="Model name to use for API calls.")
-    parser.add_argument("--temperature", type=float, default=0.3,
-                        help="LLM temperature (creativity). Lower is more focused.")
-    parser.add_argument("--max-tokens", type=int, default=50,
-                        help="Max tokens for LLM response. Keep low for keywords.")
+    # API Configuration (with environment variable fallbacks)
+    parser.add_argument("--api-base-url",
+                        default=os.getenv("API_BASE_URL", DEFAULT_API_BASE_URL),
+                        help="Base URL of the OpenAI-compatible API (e.g., LM Studio). Can be set via API_BASE_URL env var.")
+    parser.add_argument("--model",
+                        default=os.getenv("MODEL", DEFAULT_MODEL),
+                        help="Model name to use for API calls. Can be set via MODEL env var.")
+    parser.add_argument("--temperature", type=float,
+                        default=float(os.getenv("TEMPERATURE", "0.3")),
+                        help="LLM temperature (creativity). Lower is more focused. Can be set via TEMPERATURE env var.")
+    parser.add_argument("--max-tokens", type=int,
+                        default=int(os.getenv("MAX_TOKENS", "50")),
+                        help="Max tokens for LLM response. Keep low for keywords. Can be set via MAX_TOKENS env var.")
 
-    # Renaming Configuration
-    parser.add_argument("--prefix", default=DEFAULT_PREFIX,
-                        help="Prefix to use for marking processed files (e.g., 'IMGSCAN'). Set to empty string '' to disable prefix in relevant schemes.")
+    # Renaming Configuration (with environment variable fallbacks)
+    parser.add_argument("--prefix",
+                        default=os.getenv("PREFIX", DEFAULT_PREFIX),
+                        help="Prefix to use for marking processed files (e.g., 'IMGSCAN'). Set to empty string '' to disable prefix in relevant schemes. Can be set via PREFIX env var.")
     parser.add_argument("--naming-scheme", choices=['original_prefix_desc', 'prefix_desc', 'desc_only'],
                         default='original_prefix_desc',
                         help=("How to name renamed files: "
@@ -318,8 +370,17 @@ if __name__ == "__main__":
                         help="Enable verbose output (show API calls, skipped files, etc.).")
     parser.add_argument("-y", "--yes", action="store_true",
                         help="Skip the final confirmation prompt before processing.") # Added -y flag
+    parser.add_argument("--log-file", metavar="FILE",
+                        help="Write detailed logs to specified file (e.g., processing.log).")
 
     args = parser.parse_args()
+
+    # --- Setup Logging ---
+    logger = None
+    if args.log_file:
+        logger = setup_logging(args.log_file, args.verbose)
+        logger.info(f"=== Vision File Name v{__version__} - Session started ===")
+        logger.info(f"Log file: {args.log_file}")
 
     # --- Get Target Directory --- 
     if args.target_directory:
@@ -390,7 +451,11 @@ if __name__ == "__main__":
              print("\nOperation cancelled by user.", file=sys.stderr)
              sys.exit(1)
 
-    # --- Call the main processing function --- 
+    # --- Call the main processing function ---
+    if logger:
+        logger.info(f"Configuration: api_url={args.api_base_url}, model={args.model}, temp={args.temperature}, max_tokens={args.max_tokens}")
+        logger.info(f"Settings: prefix={args.prefix}, naming_scheme={args.naming_scheme}, skip_processed={args.skip_processed}, dry_run={args.dry_run}")
+
     process_directory(
         directory_path=args.target_directory,
         api_base_url=args.api_base_url,
@@ -401,7 +466,10 @@ if __name__ == "__main__":
         naming_scheme=args.naming_scheme,
         skip_processed=args.skip_processed,
         dry_run=args.dry_run,
-        verbose=args.verbose
+        verbose=args.verbose,
+        logger=logger
     )
 
-    print("Image processing complete.") 
+    print("Image processing complete.")
+    if logger:
+        logger.info("=== Session completed ===") 

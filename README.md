@@ -1,6 +1,6 @@
 # Vision File Name: Automatic Image Tagger & Renamer
 
-[![GitHub Repo](https://img.shields.io/badge/GitHub-ImageScan-blue?logo=github)](https://github.com/rogu3bear/ImageScan)
+[![GitHub Repo](https://img.shields.io/badge/GitHub-vision--file--name-blue?logo=github)](https://github.com/rogu3bear/vision-file-name)
 
 **Version:** v0.2.0
 
@@ -8,7 +8,7 @@
 
 ## Overview
 
-**ImageScan** is a command-line tool that scans directories for images, sends them to an OpenAI-compatible vision model API (e.g., LMStudio), generates concise descriptive keywords, and renames the image files accordingly. This streamlines image organization, searchability, and dataset preparation.
+**vision-file-name** is a command-line tool that scans directories for images, sends them to an OpenAI-compatible vision model API (e.g., LMStudio), generates concise descriptive keywords, and renames the image files accordingly. This streamlines image organization, searchability, and dataset preparation.
 
 ---
 
@@ -22,6 +22,10 @@
 - **Progress Bar:** Visual feedback for large batches.
 - **Robust Error Handling:** Skips problematic files, avoids overwrites, and provides clear error messages.
 - **Interactive or Scriptable:** Use interactively (with path completion) or fully via CLI arguments.
+- **Configuration File Support:** Use `.env` files to set default configurations.
+- **File Logging:** Optional detailed logging to file with timestamps.
+- **Version Tracking:** Built-in version information accessible via `--version` flag.
+- **Test Suite:** Comprehensive unit tests for core functionality.
 
 ---
 
@@ -31,7 +35,7 @@
 
 ```bash
 git clone https://github.com/rogu3bear/vision-file-name.git
-cd ImageScan
+cd vision-file-name
 ```
 
 ### 2. Create & Activate a Virtual Environment
@@ -79,34 +83,63 @@ python image_processor.py [OPTIONS] [-d <path_to_image_directory>]
 
 ### Key Options
 
-- `-d`, `--target-directory DIR`  
+- `-d`, `--target-directory DIR`
   Directory to scan (prompts interactively if omitted).
-- `--api-base-url URL`  
-  API server base URL (default: `http://127.0.0.1:1234/v1`).
-- `--model MODEL_NAME`  
-  Model identifier (default: `llama-3.2-11b-vision-instruct`).
-- `--temperature FLOAT`  
-  LLM temperature (default: 0.3).
-- `--max-tokens INT`  
-  Max tokens for LLM response (default: 50).
-- `--prefix PREFIX`  
-  Prefix for renamed files (default: `IMGSCAN`).
-- `--naming-scheme {original_prefix_desc|prefix_desc|desc_only}`  
+- `--api-base-url URL`
+  API server base URL (default: `http://127.0.0.1:1234/v1`). Can be set via `API_BASE_URL` env var.
+- `--model MODEL_NAME`
+  Model identifier (default: `llama-3.2-11b-vision-instruct`). Can be set via `MODEL` env var.
+- `--temperature FLOAT`
+  LLM temperature (default: 0.3). Can be set via `TEMPERATURE` env var.
+- `--max-tokens INT`
+  Max tokens for LLM response (default: 50). Can be set via `MAX_TOKENS` env var.
+- `--prefix PREFIX`
+  Prefix for renamed files (default: `IMGSCAN`). Can be set via `PREFIX` env var.
+- `--naming-scheme {original_prefix_desc|prefix_desc|desc_only}`
   File naming style.
-- `--skip-processed/--no-skip-processed`  
+- `--skip-processed/--no-skip-processed`
   Skip files already processed (default: True).
-- `--dry-run`  
+- `--dry-run`
   Preview changes without renaming files.
-- `-y`, `--yes`  
+- `-y`, `--yes`
   Skip confirmation prompt.
-- `-v`, `--verbose`  
+- `-v`, `--verbose`
   Enable detailed logging.
-- `-h`, `--help`  
+- `--log-file FILE`
+  Write detailed logs to specified file (e.g., `processing.log`).
+- `--version`
+  Show version information and exit.
+- `-h`, `--help`
   Show help and exit.
 
 ---
 
 ## Configuration & Customization
+
+### Using Configuration Files
+
+Create a `.env` file in the project directory to set default values:
+
+```bash
+# Copy the example file
+cp .env.example .env
+
+# Edit with your preferred settings
+nano .env
+```
+
+Example `.env` contents:
+```env
+API_BASE_URL=http://127.0.0.1:1234/v1
+MODEL=llama-3.2-11b-vision-instruct
+TEMPERATURE=0.3
+MAX_TOKENS=50
+PREFIX=IMGSCAN
+```
+
+**Note:** Command-line arguments always override `.env` settings.
+
+### API Server Configuration
 
 - **API Server:**
   - Must be OpenAI-compatible (e.g., LMStudio, OpenAI API).
@@ -114,10 +147,26 @@ python image_processor.py [OPTIONS] [-d <path_to_image_directory>]
 - **Prompt Customization:**
   - The internal prompt is optimized for concise, underscored keywords.
   - For advanced use, modify the prompt in `image_processor.py`.
-- **Naming Schemes:**
-  - `original_prefix_desc`: `{orig}_{prefix}_{desc}.ext` (default)
-  - `prefix_desc`: `{prefix}_{desc}.ext`
-  - `desc_only`: `{desc}.ext` (cannot skip processed files reliably)
+
+### Naming Schemes
+
+- `original_prefix_desc`: `{orig}_{prefix}_{desc}.ext` (default)
+- `prefix_desc`: `{prefix}_{desc}.ext`
+- `desc_only`: `{desc}.ext` (cannot skip processed files reliably)
+
+### Logging
+
+Enable file logging to track processing details:
+
+```bash
+python image_processor.py -d ~/Pictures --log-file processing.log -v
+```
+
+Log files include:
+- Timestamp for each operation
+- Configuration settings
+- Processing statistics
+- Error details
 
 ---
 
@@ -131,6 +180,29 @@ python image_processor.py [OPTIONS] [-d <path_to_image_directory>]
   - Use `--dry-run` and `-v` to debug.
 - **Processed Files Repeated:**
   - Ensure prefix and naming scheme are set correctly.
+
+---
+
+## Testing
+
+Run the included test suite to verify functionality:
+
+```bash
+# Install development dependencies
+pip install -r requirements.txt
+
+# Run tests
+python -m pytest test_image_processor.py -v
+
+# Or run with unittest
+python test_image_processor.py
+```
+
+The test suite covers:
+- Filename sanitization
+- Processed file detection
+- Image encoding
+- Version information
 
 ---
 
@@ -148,7 +220,7 @@ This project is licensed under the MIT License. See [LICENSE](LICENSE) for detai
 
 ## Links
 
-- **GitHub Repository:** [https://github.com/rogu3bear/ImageScan](https://github.com/rogu3bear/vision-file-name)
+- **GitHub Repository:** [https://github.com/rogu3bear/vision-file-name](https://github.com/rogu3bear/vision-file-name)
 - **LMStudio:** [https://lmstudio.ai/](https://lmstudio.ai/)
 - **OpenAI API Docs:** [https://platform.openai.com/docs/api-reference](https://platform.openai.com/docs/api-reference)
 
